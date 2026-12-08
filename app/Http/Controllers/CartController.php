@@ -206,7 +206,7 @@ class CartController extends Controller
             $total_item_discounts = $cart_items->sum('discount');
             $discount_per_order = $request->discount_per_order ?? $cart->discount_per_order ?? 0;
 
-            $new_total_price = $sub_total - $total_item_discounts - $discount_per_order - ($cart->customer_total_discount ?? 0);
+            $new_total_price = $sub_total - $total_item_discounts - $discount_per_order - ($cart->customer_total_discount ?? 0) + ($cart->shipping_fee ?? 0);
 
             $data = [
                 'discount_per_order' => $discount_per_order,
@@ -270,7 +270,7 @@ class CartController extends Controller
                         return $item->price * $item->quantity;
                     });
 
-                    $new_total_price = $total - ($cart->discount_per_order + $cart->discount_per_item + $cart->customer_total_discount);
+                    $new_total_price = $total - ($cart->discount_per_order + $cart->discount_per_item + $cart->customer_total_discount) + ($cart->shipping_fee ?? 0);
 
                     $cart->update([
                         'sub_total' => $total,
@@ -1580,6 +1580,7 @@ class CartController extends Controller
                         // 'customer_total_discount' => $request->customer_total_discount,
                         'discount_per_item'  => $cart->discount_per_item + $request->total_item_discount,
                         'discount_per_order' => $cart->discount_per_order + $request->discount_per_order,
+                        'shipping_fee'       => ($cart->shipping_fee ?? 0) + ($request->shipping_fee ?? 0),
                         'total_price'        => $cart->total_price + $request->total_price,
                         'customer_amount'    => $cart->customer_amount + $request->customer_amount,
                         'change'             => $cart->change + $request->change,
@@ -1599,6 +1600,7 @@ class CartController extends Controller
                         'customer_total_discount' => $request->customer_total_discount,
                         'discount_per_item'       => $request->total_item_discount,
                         'discount_per_order'      => $request->discount_per_order,
+                        'shipping_fee'            => $request->shipping_fee ?? 0,
                         'total_price'             => $request->total_price,
                         'payment_type'            => $request->payment_type,
                         'status'                  => $request->is_credit == 'true' || $request->shop == 'Shopee' ? 'Pending' : 'Paid',

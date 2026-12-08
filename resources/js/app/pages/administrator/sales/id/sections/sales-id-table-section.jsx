@@ -236,6 +236,17 @@ export default function SalesIdTableSection() {
 
                                     <hr className="my-4 border-t border-gray-300" />
 
+                                    {Number(cart?.shipping_fee) > 0 && (
+                                        <div className="flex flex-col sm:flex-row sm:justify-between">
+                                            <span>Shipping Fee:</span>
+                                            <div className="text-right">
+                                                {peso_value(
+                                                    Number(cart?.shipping_fee)
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
                                     <div className="flex flex-col sm:flex-row sm:justify-between font-semibold">
                                         <span>Total:</span>
                                         <div className="text-right">

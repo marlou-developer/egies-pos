@@ -160,6 +160,14 @@ export default function PrintReceiptSection({
                                 {peso_value(Number(data.total_discount))}
                             </span>
                         </div>
+                        {Number(data.shipping_fee) > 0 && (
+                            <div className="flex justify-between">
+                                <span>Shipping Fee:</span>
+                                <span>
+                                    {peso_value(Number(data.shipping_fee))}
+                                </span>
+                            </div>
+                        )}
                         <div className="flex justify-between font-bold">
                             <span>TOTAL:</span>
                             <span>

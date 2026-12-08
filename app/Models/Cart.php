@@ -20,6 +20,7 @@ class Cart extends Model
         'customer_total_discount',
         'discount_per_item',
         'discount_per_order',
+        'shipping_fee',
         'total_price',
         'payment_type',
         'tax',

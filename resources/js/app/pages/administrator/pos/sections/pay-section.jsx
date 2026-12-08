@@ -1,7 +1,11 @@
 import Button from "@/app/_components/button";
 import Input from "@/app/_components/input";
 import Modal from "@/app/_components/modal";
-import { create_cart_thunk, update_cart_created_at_thunk, update_cart_items_created_at_thunk } from "@/app/redux/cart-thunk";
+import {
+    create_cart_thunk,
+    update_cart_created_at_thunk,
+    update_cart_items_created_at_thunk,
+} from "@/app/redux/cart-thunk";
 import { get_category_thunk } from "@/app/redux/category-thunk";
 import { search_customer_thunk } from "@/app/redux/customer-thunk";
 import { setCarts } from "@/app/redux/product-slice";
@@ -45,7 +49,11 @@ export default function PaySection({
         customer_amount: null,
         change: 0,
         payment_type: null,
-        datetime: new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16), // Current local datetime
+        datetime: new Date(
+            new Date().getTime() - new Date().getTimezoneOffset() * 60000,
+        )
+            .toISOString()
+            .slice(0, 16), // Current local datetime
     });
     const [productId, setProductId] = useState(null);
     const dispatch = useDispatch();
@@ -57,12 +65,16 @@ export default function PaySection({
     // Close customer dropdown when clicking outside
     useEffect(() => {
         function handleClickOutside(e) {
-            if (customerDropdownRef.current && !customerDropdownRef.current.contains(e.target)) {
+            if (
+                customerDropdownRef.current &&
+                !customerDropdownRef.current.contains(e.target)
+            ) {
                 setCustomer(null);
             }
         }
         document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        return () =>
+            document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
     // Real-time clock update
@@ -70,9 +82,14 @@ export default function PaySection({
         const interval = setInterval(() => {
             // Only update datetime if user is not currently editing it
             if (!isDatetimeEditing) {
-                setForm(prevForm => ({
+                setForm((prevForm) => ({
                     ...prevForm,
-                    datetime: new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+                    datetime: new Date(
+                        new Date().getTime() -
+                            new Date().getTimezoneOffset() * 60000,
+                    )
+                        .toISOString()
+                        .slice(0, 16),
                 }));
             }
         }, 1000); // Update every second
@@ -100,7 +117,11 @@ export default function PaySection({
         (sum, item) => sum + Number(item.customer_discount) * Number(item.pcs),
         0,
     );
-    const overall_total = total_price - customer_total_discount;
+    const shipping_fee =
+        form.is_credit && form.shipping_fee
+            ? Number(form.shipping_fee) || 0
+            : 0;
+    const overall_total = total_price - customer_total_discount + shipping_fee;
 
     useEffect(() => {
         if (form.is_credit) {
@@ -110,7 +131,7 @@ export default function PaySection({
                 change: 0,
             });
         }
-    }, [form.is_credit]);
+    }, [form.is_credit, overall_total]);
 
     function reset_data(params) {
         setLoading(false);
@@ -119,7 +140,11 @@ export default function PaySection({
             customer_amount: null,
             change: 0,
             payment_type: null,
-            datetime: new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16), // Reset to current local datetime
+            datetime: new Date(
+                new Date().getTime() - new Date().getTimezoneOffset() * 60000,
+            )
+                .toISOString()
+                .slice(0, 16), // Reset to current local datetime
         });
         setCustomer(null);
         // Clear any existing timeout when resetting
@@ -143,6 +168,7 @@ export default function PaySection({
         total_price: overall_total,
         customer_total_discount: customer_total_discount ?? 0,
         discount_per_order: discount_per_order,
+        shipping_fee: shipping_fee,
         total_item_discount: totalItemDiscount,
         sub_total: subtotal,
         total_discount: totalDiscount + (customer_total_discount ?? 0),
@@ -165,18 +191,23 @@ export default function PaySection({
 
             // Update the cart's created_at with the custom datetime
             if (results?.data?.id && form.datetime) {
-                const datetimeFormatted = form.datetime.replace('T', ' ') + ':00'; // Convert to Y-m-d H:i:s format
-                await store.dispatch(update_cart_created_at_thunk({
-                    id: results.data.id,
-                    created_at: datetimeFormatted
-                }));
+                const datetimeFormatted =
+                    form.datetime.replace("T", " ") + ":00"; // Convert to Y-m-d H:i:s format
+                await store.dispatch(
+                    update_cart_created_at_thunk({
+                        id: results.data.id,
+                        created_at: datetimeFormatted,
+                    }),
+                );
 
                 // Also update cart items' created_at with the same datetime
                 if (results?.data?.cart_id) {
-                    await store.dispatch(update_cart_items_created_at_thunk({
-                        cart_id: results.data.cart_id,
-                        created_at: datetimeFormatted
-                    }));
+                    await store.dispatch(
+                        update_cart_items_created_at_thunk({
+                            cart_id: results.data.cart_id,
+                            created_at: datetimeFormatted,
+                        }),
+                    );
                 }
             }
 
@@ -502,6 +533,17 @@ export default function PaySection({
                                 </span>
                             </div>
 
+                            {shipping_fee > 0 && (
+                                <div class=" px-4 flex justify-between ">
+                                    <span class="font-semibold text-sm">
+                                        Shipping Fee
+                                    </span>
+                                    <span class="font-bold">
+                                        ₱{shipping_fee.toFixed(2)}
+                                    </span>
+                                </div>
+                            )}
+
                             <div class="border-t-2 py-2 px-4 flex items-center justify-between">
                                 <span class="font-semibold text-2xl">
                                     Total
@@ -583,6 +625,7 @@ export default function PaySection({
                                                 setForm({
                                                     ...form,
                                                     due_date: null,
+                                                    shipping_fee: null,
                                                     [e.target.name]:
                                                         e.target.checked,
                                                 })
@@ -594,7 +637,10 @@ export default function PaySection({
                                 )}
 
                                 {form.is_customer && (
-                                    <div className="relative" ref={customerDropdownRef}>
+                                    <div
+                                        className="relative"
+                                        ref={customerDropdownRef}
+                                    >
                                         {form?.customer ? (
                                             <div className="mb-1.5">
                                                 <label className="block text-sm font-medium text-gray-700">
@@ -624,32 +670,41 @@ export default function PaySection({
                                         ) : (
                                             <>
                                                 <Input
-                                                    onChange={(e) => search_customer(e)}
+                                                    onChange={(e) =>
+                                                        search_customer(e)
+                                                    }
                                                     name="customer"
                                                     label="Search Customer"
                                                 />
-                                                {!isSearchLoading && customer?.length == 0 && customer !== null && (
-                                                    <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg px-3 py-2 text-red-600 text-sm">
-                                                        Customer not found!
-                                                    </div>
-                                                )}
+                                                {!isSearchLoading &&
+                                                    customer?.length == 0 &&
+                                                    customer !== null && (
+                                                        <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg px-3 py-2 text-red-600 text-sm">
+                                                            Customer not found!
+                                                        </div>
+                                                    )}
                                                 {customer?.length > 0 && (
                                                     <div className="absolute z-50 left-0 right-0 mt-1 max-h-40 overflow-y-auto bg-white border border-gray-200 rounded-md shadow-lg">
-                                                        {customer.map((c, i) => (
-                                                            <button
-                                                                key={i}
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setForm({
-                                                                        ...form,
-                                                                        customer: c,
-                                                                    })
-                                                                }
-                                                                className="w-full text-left capitalize px-4 py-2 text-sm text-gray-900 hover:bg-pink-50 hover:text-pink-700 border-b border-gray-100 last:border-b-0"
-                                                            >
-                                                                {c.name}
-                                                            </button>
-                                                        ))}
+                                                        {customer.map(
+                                                            (c, i) => (
+                                                                <button
+                                                                    key={i}
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setForm(
+                                                                            {
+                                                                                ...form,
+                                                                                customer:
+                                                                                    c,
+                                                                            },
+                                                                        )
+                                                                    }
+                                                                    className="w-full text-left capitalize px-4 py-2 text-sm text-gray-900 hover:bg-pink-50 hover:text-pink-700 border-b border-gray-100 last:border-b-0"
+                                                                >
+                                                                    {c.name}
+                                                                </button>
+                                                            ),
+                                                        )}
                                                     </div>
                                                 )}
                                             </>
@@ -671,8 +726,27 @@ export default function PaySection({
                                             label="Due Date"
                                         />
                                     )}
-
-                                <Input
+                                <div className="mt-1">
+                                    <Input
+                                        onChange={(e) =>
+                                            setForm({
+                                                ...form,
+                                                customer_amount: e.target.value,
+                                                change:
+                                                    parseFloat(
+                                                        e.target.value == ""
+                                                            ? 0
+                                                            : e.target.value,
+                                                    ) - overall_total,
+                                            })
+                                        }
+                                        disabled={form.is_credit}
+                                        value={form?.customer_amount}
+                                        name="amount"
+                                        label="Cash/Amount"
+                                    />
+                                </div>
+                                {/* <Input
                                     onChange={(e) =>
                                         setForm({
                                             ...form,
@@ -689,7 +763,20 @@ export default function PaySection({
                                     value={form?.customer_amount}
                                     name="amount"
                                     label="Cash/Amount"
-                                />
+                                /> */}
+                                {form.is_credit && (
+                                    <Input
+                                        onChange={(e) =>
+                                            setForm({
+                                                ...form,
+                                                shipping_fee: e.target.value,
+                                            })
+                                        }
+                                        value={form?.shipping_fee}
+                                        name="shipping_fee"
+                                        label="Shipping Fee (optional)"
+                                    />
+                                )}
                                 {!form.is_credit && (
                                     <select
                                         onChange={(e) =>

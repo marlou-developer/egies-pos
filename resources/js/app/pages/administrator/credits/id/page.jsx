@@ -228,6 +228,14 @@ const InvoicePDF = () => {
                                 )}
                             </Text>
                         </View>
+                        {Number(cart?.shipping_fee) > 0 && (
+                            <View style={styles.totalRow}>
+                                <Text>Shipping Fee: </Text>
+                                <Text>
+                                    {peso_value(Number(cart?.shipping_fee))}
+                                </Text>
+                            </View>
+                        )}
                         {/* <View style={styles.totalRow}>
                             <Text>Sf: PHP{shippingFee.toLocaleString()}</Text>
                         </View> */}
