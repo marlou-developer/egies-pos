@@ -11,6 +11,7 @@ import {
 import { useSelector } from "react-redux";
 import moment from "moment";
 import { peso_value } from "@/app/lib/peso";
+import { ArrowTurnRightDownIcon } from "@heroicons/react/20/solid";
 
 // Register font (if needed)
 Font.register({
@@ -69,6 +70,9 @@ const styles = StyleSheet.create({
         flex: 0.5,
         paddingHorizontal: 3,
     },
+    colCartId: {
+        flex: 1,
+    },
     summary: {
         marginTop: 10,
         alignItems: "flex-end",
@@ -123,6 +127,7 @@ const flattenReportData = (data) => {
                 rows.push({
                     type: "item",
                     customerName: cart?.customer?.name ?? "Walk-in",
+                    cartId: cart?.cart_id,
                     productId: cartItem?.product?.id,
                     productName: cartItem?.product?.name,
                     quantity: cartItem?.quantity,
@@ -182,7 +187,10 @@ const DailySalesReportSection = () => {
         }
     }, [reports]);
 
-    const dataChunks = chunkArray(flattenReportData(reports?.data), ROWS_PER_PAGE);
+    const dataChunks = chunkArray(
+        flattenReportData(reports?.data),
+        ROWS_PER_PAGE,
+    );
 
     console.log("reportsreports", reports.data);
 
@@ -276,173 +284,221 @@ const DailySalesReportSection = () => {
                         </Page>
                     ) : (
                         dataChunks.map((chunk, pageIdx) => (
-                    <Page key={pageIdx} size="A4" style={styles.page}>
-                        {pageIdx === 0 && (
-                        <View style={styles.header}>
-                            <Text style={styles.title}>DAILY SALES</Text>
+                            <Page key={pageIdx} size="A4" style={styles.page}>
+                                {pageIdx === 0 && (
+                                    <View style={styles.header}>
+                                        <Text style={styles.title}>
+                                            DAILY SALES
+                                        </Text>
 
-                            <View
-                                style={{
-                                    width: "100%",
-                                    flexDirection: "row",
-                                    justifyContent: "space-between",
-                                    marginBottom: 10,
-                                }}
-                            >
-                                {/* Left Side: Labels and Values */}
-                                <View style={{ flex: 1 }}>
-                                    <View
-                                        style={{
-                                            flexDirection: "row",
-                                            marginBottom: 2,
-                                        }}
-                                    >
-                                        <Text style={{ width: 60 }}>
-                                            Period:
-                                        </Text>
-                                        <Text>
-                                            {initialStart} - {initialEnd}
-                                        </Text>
+                                        <View
+                                            style={{
+                                                width: "100%",
+                                                flexDirection: "row",
+                                                justifyContent: "space-between",
+                                                marginBottom: 10,
+                                            }}
+                                        >
+                                            {/* Left Side: Labels and Values */}
+                                            <View style={{ flex: 1 }}>
+                                                <View
+                                                    style={{
+                                                        flexDirection: "row",
+                                                        marginBottom: 2,
+                                                    }}
+                                                >
+                                                    <Text style={{ width: 60 }}>
+                                                        Period:
+                                                    </Text>
+                                                    <Text>
+                                                        {initialStart} -{" "}
+                                                        {initialEnd}
+                                                    </Text>
+                                                </View>
+                                                <View
+                                                    style={{
+                                                        flexDirection: "row",
+                                                        marginBottom: 2,
+                                                    }}
+                                                >
+                                                    <Text style={{ width: 60 }}>
+                                                        Customer:
+                                                    </Text>
+                                                    <Text>
+                                                        {reports?.customer
+                                                            ?.name ?? "All"}
+                                                    </Text>
+                                                </View>
+                                                <View
+                                                    style={{
+                                                        flexDirection: "row",
+                                                        marginBottom: 2,
+                                                    }}
+                                                >
+                                                    <Text style={{ width: 60 }}>
+                                                        User:
+                                                    </Text>
+                                                    <Text>
+                                                        {reports?.user?.name ??
+                                                            "All"}
+                                                    </Text>
+                                                </View>
+                                                <View
+                                                    style={{
+                                                        flexDirection: "row",
+                                                        marginBottom: 2,
+                                                    }}
+                                                >
+                                                    <Text style={{ width: 60 }}>
+                                                        Product:
+                                                    </Text>
+                                                    <Text>
+                                                        {reports?.product
+                                                            ?.name ?? "All"}
+                                                    </Text>
+                                                </View>
+                                            </View>
+
+                                            {/* Right Side: Company Info */}
+                                            <View
+                                                style={{
+                                                    flex: 1,
+                                                    textAlign: "left",
+                                                }}
+                                            >
+                                                <View
+                                                    style={{
+                                                        flexDirection: "row",
+                                                        justifyContent:
+                                                            "flex-start",
+                                                        marginBottom: 2,
+                                                    }}
+                                                >
+                                                    <Text style={{ width: 60 }}>
+                                                        Company: &emsp;{" "}
+                                                    </Text>
+                                                    <Text>
+                                                        Egie's Beauty Boutique
+                                                    </Text>
+                                                </View>
+                                                <View
+                                                    style={{
+                                                        flexDirection: "row",
+                                                        justifyContent:
+                                                            "flex-start",
+                                                    }}
+                                                >
+                                                    <Text style={{ width: 60 }}>
+                                                        Address:
+                                                    </Text>
+                                                    <Text style={{ flex: 1 }}>
+                                                        Sacatel Bldg. V.
+                                                        Gustillo St. Brgy 5, San
+                                                        Carlos City, Negros
+                                                        Occidental 6127
+                                                        Philippines
+                                                    </Text>
+                                                </View>
+                                            </View>
+                                        </View>
                                     </View>
-                                    <View
-                                        style={{
-                                            flexDirection: "row",
-                                            marginBottom: 2,
-                                        }}
-                                    >
-                                        <Text style={{ width: 60 }}>
-                                            Customer:
-                                        </Text>
-                                        <Text>
-                                            {reports?.customer?.name ?? "All"}
-                                        </Text>
-                                    </View>
-                                    <View
-                                        style={{
-                                            flexDirection: "row",
-                                            marginBottom: 2,
-                                        }}
-                                    >
-                                        <Text style={{ width: 60 }}>User:</Text>
-                                        <Text>
-                                            {reports?.user?.name ?? "All"}
-                                        </Text>
-                                    </View>
-                                    <View
-                                        style={{
-                                            flexDirection: "row",
-                                            marginBottom: 2,
-                                        }}
-                                    >
-                                        <Text style={{ width: 60 }}>
-                                            Product:
-                                        </Text>
-                                        <Text>
-                                            {reports?.product?.name ?? "All"}
-                                        </Text>
-                                    </View>
+                                )}
+
+                                {/* Table Header */}
+                                <View style={styles.tableHeader}>
+                                    <Text style={styles.colCartId}>
+                                        Invoice / Cart ID
+                                    </Text>
+                                    <Text style={styles.colSmall}>
+                                        Customer
+                                    </Text>
+                                    <Text style={styles.colSmall}>
+                                        Product ID
+                                    </Text>
+                                    <Text style={styles.colSmall}>Product</Text>
+                                    <Text style={styles.colSmall}>
+                                        Quantity
+                                    </Text>
+                                    <Text style={styles.colSmall}>Total</Text>
+                                    <Text style={styles.colSmall}>Date</Text>
                                 </View>
 
-                                {/* Right Side: Company Info */}
-                                <View style={{ flex: 1, textAlign: "left" }}>
-                                    <View
-                                        style={{
-                                            flexDirection: "row",
-                                            justifyContent: "flex-start",
-                                            marginBottom: 2,
-                                        }}
-                                    >
-                                        <Text style={{ width: 60 }}>
-                                            Company: &emsp;{" "}
-                                        </Text>
-                                        <Text>Egie's Beauty Boutique</Text>
-                                    </View>
-                                    <View
-                                        style={{
-                                            flexDirection: "row",
-                                            justifyContent: "flex-start",
-                                        }}
-                                    >
-                                        <Text style={{ width: 60 }}>
-                                            Address:
-                                        </Text>
-                                        <Text style={{ flex: 1 }}>
-                                            Sacatel Bldg. V. Gustillo St. Brgy
-                                            5, San Carlos City, Negros
-                                            Occidental 6127 Philippines
-                                        </Text>
-                                    </View>
-                                </View>
-                            </View>
-                        </View>
-                        )}
+                                {/* Table Rows */}
+                                {chunk.map((row, idx) => {
+                                    if (row.type === "summary") {
+                                        return (
+                                            <View
+                                                key={idx}
+                                                style={{
+                                                    ...styles.tableRow,
+                                                    backgroundColor: "black",
+                                                    color: "white",
+                                                }}
+                                            >
+                                                <Text style={styles.colSmall}>
+                                                    {moment(row.date).format(
+                                                        "LL",
+                                                    )}
+                                                </Text>
+                                                <Text style={styles.colCartId}>
+                                                    &nbsp;
+                                                </Text>
+                                                <Text style={styles.colSmall}>
+                                                    &nbsp;
+                                                </Text>
+                                                <Text style={styles.colSmall}>
+                                                    Total:{" "}
+                                                    {peso_value(row.totalSales)}
+                                                </Text>
+                                                <Text style={styles.colSmall}>
+                                                    &nbsp;
+                                                </Text>
+                                                <Text style={styles.colSmall}>
+                                                    &nbsp;
+                                                </Text>
+                                            </View>
+                                        );
+                                    }
+                                    console.log("|row", row);
+                                    return (
+                                        <View style={styles.tableRow} key={idx}>
+                                            <Text style={styles.colCartId}>
+                                                {row.cartId}
+                                            </Text>
+                                            <Text style={styles.colSmall}>
+                                                {row.customerName}
+                                            </Text>
+                                            <Text style={styles.colSmall}>
+                                                {row.productId}
+                                            </Text>
+                                            <Text style={styles.colSmall}>
+                                                {row.productName}
+                                            </Text>
+                                            <Text style={styles.colSmall}>
+                                                {row.quantity}
+                                            </Text>
+                                            <Text style={styles.colSmall}>
+                                                {peso_value(row.total)}
+                                            </Text>
+                                            <Text style={styles.colSmall}>
+                                                {moment(row.createdAt).format(
+                                                    "LLL",
+                                                )}
+                                            </Text>
+                                        </View>
+                                    );
+                                })}
 
-                        {/* Table Header */}
-                        <View style={styles.tableHeader}>
-                            <Text style={styles.colSmall}>Customer</Text>
-                            <Text style={styles.colSmall}>Product ID</Text>
-                            <Text style={styles.colSmall}>Product</Text>
-                            <Text style={styles.colSmall}>Quantity</Text>
-                            <Text style={styles.colSmall}>Total</Text>
-                            <Text style={styles.colSmall}>Date</Text>
-                        </View>
-
-                        {/* Table Rows */}
-                        {chunk.map((row, idx) => {
-                            if (row.type === "summary") {
-                                return (
-                                    <View
-                                        key={idx}
-                                        style={{
-                                            ...styles.tableRow,
-                                            backgroundColor: "black",
-                                            color: "white",
-                                        }}
-                                    >
-                                        <Text style={styles.colSmall}>
-                                            {moment(row.date).format("LL")}
+                                {/* Summary on last page only */}
+                                {pageIdx === dataChunks.length - 1 && (
+                                    <View style={styles.summary}>
+                                        <Text>
+                                            Total Sales:
+                                            {peso_value(total_sales)}
                                         </Text>
-                                        <Text style={styles.colSmall}>&nbsp;</Text>
-                                        <Text style={styles.colSmall}>&nbsp;</Text>
-                                        <Text style={styles.colSmall}>
-                                            Total: {peso_value(row.totalSales)}
-                                        </Text>
-                                        <Text style={styles.colSmall}>&nbsp;</Text>
-                                        <Text style={styles.colSmall}>&nbsp;</Text>
                                     </View>
-                                );
-                            }
-                            return (
-                                <View style={styles.tableRow} key={idx}>
-                                    <Text style={styles.colSmall}>
-                                        {row.customerName}
-                                    </Text>
-                                    <Text style={styles.colSmall}>
-                                        {row.productId}
-                                    </Text>
-                                    <Text style={styles.colSmall}>
-                                        {row.productName}
-                                    </Text>
-                                    <Text style={styles.colSmall}>
-                                        {row.quantity}
-                                    </Text>
-                                    <Text style={styles.colSmall}>
-                                        {peso_value(row.total)}
-                                    </Text>
-                                    <Text style={styles.colSmall}>
-                                        {moment(row.createdAt).format("LLL")}
-                                    </Text>
-                                </View>
-                            );
-                        })}
-
-                        {/* Summary on last page only */}
-                        {pageIdx === dataChunks.length - 1 && (
-                        <View style={styles.summary}>
-                            <Text>Total Sales:{peso_value(total_sales)}</Text>
-                        </View>
-                        )}
-                    </Page>
+                                )}
+                            </Page>
                         ))
                     )}
                 </Document>

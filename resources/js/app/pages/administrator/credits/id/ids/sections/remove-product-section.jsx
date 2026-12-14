@@ -58,7 +58,7 @@ export default function RemoveProductSection({ data }) {
                 }}
                 actionLabel="remove this product"
             />
-            <Modal open={isModalOpen} setOpen={setIsModalOpen} onClose={() => setIsModalOpen(false)} width="w-1/4">
+            <Modal open={isModalOpen} setOpen={() => { setIsModalOpen(false); setPinOpen(false); }} onClose={() => { setIsModalOpen(false); setPinOpen(false); }} width="w-1/4">
                 <h2 className="text-xl font-semibold mb-4">
                     Are you sure you want to remove {data?.product?.name}?
                 </h2>

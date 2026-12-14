@@ -793,7 +793,7 @@ export default function PaySection({
                                         </option>
                                         <option value="Cash">Cash</option>
                                         <option value="E-Wallet">
-                                            E-Wallet
+                                            E-Wallet (Gcash, PayMaya, etc)
                                         </option>
                                         <option value="Bank Transfer">
                                             Bank Transfer

@@ -562,11 +562,13 @@ class CartController extends Controller
                     $query->where('carts.user_id', $request->user);
                 }
                 $query->whereBetween('created_at', [$start, $end])
-                    ->whereNotNull('payment_type');
+                    ->where(function ($q) {
+                        $q->whereNotNull('payment_type')->orWhere('is_credit', 'true');
+                    });
             }])->get()
                 ->map(function ($user) {
                     $byPaymentType = $user->carts
-                        ->groupBy('payment_type')
+                        ->groupBy(fn($cart) => $cart->payment_type ?? 'Credit')
                         ->map(function ($group, $type) {
                             return [
                                 'type' => $type,
@@ -1033,11 +1035,13 @@ class CartController extends Controller
                         ->orWhereNotIn('customer_id', Customer::select('id'));
                 })
                     ->whereBetween('created_at', [$start, $end])
-                    ->whereNotNull('payment_type')
+                    ->where(function ($q) {
+                        $q->whereNotNull('payment_type')->orWhere('is_credit', 'true');
+                    })
                     ->get();
 
                 $byPaymentType = $carts
-                    ->groupBy('payment_type')
+                    ->groupBy(fn($cart) => $cart->payment_type ?? 'Credit')
                     ->map(function ($group, $type) {
                         return [
                             'type' => $type,
@@ -1058,7 +1062,9 @@ class CartController extends Controller
                 // Carts for specific customer(s)
                 $paymentTypesQuery = Customer::with(['carts' => function ($query) use ($start, $end) {
                     $query->whereBetween('created_at', [$start, $end])
-                        ->whereNotNull('payment_type');
+                        ->where(function ($q) {
+                            $q->whereNotNull('payment_type')->orWhere('is_credit', 'true');
+                        });
                 }]);
 
                 if (!empty($request->customer) && $request->customer !== 'all') {
@@ -1068,7 +1074,7 @@ class CartController extends Controller
                 $paymentTypes = $paymentTypesQuery->get()
                     ->map(function ($customer) {
                         $byPaymentType = $customer->carts
-                            ->groupBy('payment_type')
+                            ->groupBy(fn($cart) => $cart->payment_type ?? 'Credit')
                             ->map(function ($group, $type) {
                                 return [
                                     'type' => $type,
@@ -1094,12 +1100,14 @@ class CartController extends Controller
                             ->orWhereNotIn('customer_id', Customer::select('id'));
                     })
                         ->whereBetween('created_at', [$start, $end])
-                        ->whereNotNull('payment_type')
+                        ->where(function ($q) {
+                            $q->whereNotNull('payment_type')->orWhere('is_credit', 'true');
+                        })
                         ->get();
 
                     if ($walkInCarts->isNotEmpty()) {
                         $walkInByPaymentType = $walkInCarts
-                            ->groupBy('payment_type')
+                            ->groupBy(fn($cart) => $cart->payment_type ?? 'Credit')
                             ->map(function ($group, $type) {
                                 return [
                                     'type' => $type,
