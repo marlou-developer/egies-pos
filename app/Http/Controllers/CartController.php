@@ -553,7 +553,10 @@ class CartController extends Controller
             $paymentTypes = User::with(['carts' => function ($query) use ($request, $start, $end) {
                 if (!empty($request->customer) && $request->customer !== 'all') {
                     if ($request->customer == '1') {
-                        $query->whereNull('carts.customer_id');
+                        $query->where(function ($q) {
+                            $q->whereNull('carts.customer_id')
+                                ->orWhereNotIn('carts.customer_id', Customer::select('id'));
+                        });
                     } else {
                         $query->where('carts.customer_id', $request->customer);
                     }
@@ -562,21 +565,16 @@ class CartController extends Controller
                     $query->where('carts.user_id', $request->user);
                 }
                 $query->whereBetween('created_at', [$start, $end])
+                    ->with('credit_payments')
                     ->where(function ($q) {
-                        $q->whereNotNull('payment_type')->orWhere('is_credit', 'true');
+                        $q->whereNotNull('payment_type')
+                            ->orWhere('is_credit', 'true')
+                            ->orWhereNull('customer_id')
+                            ->orWhereNotIn('customer_id', Customer::select('id'));
                     });
             }])->get()
                 ->map(function ($user) {
-                    $byPaymentType = $user->carts
-                        ->groupBy(fn($cart) => $cart->payment_type ?? 'Credit')
-                        ->map(function ($group, $type) {
-                            return [
-                                'type' => $type,
-                                'count' => $group->count(),
-                                'total_amount' => $group->sum('total_price'),
-                            ];
-                        })
-                        ->values();
+                    $byPaymentType = $this->summarizePaymentTypes($user->carts);
 
                     return [
                         'user_id' => $user->id,
@@ -1035,33 +1033,15 @@ class CartController extends Controller
                         ->orWhereNotIn('customer_id', Customer::select('id'));
                 })
                     ->whereBetween('created_at', [$start, $end])
-                    ->where(function ($q) {
-                        $q->whereNotNull('payment_type')->orWhere('is_credit', 'true');
-                    })
+                    ->with('credit_payments')
                     ->get();
 
-                $byPaymentType = $carts
-                    ->groupBy(fn($cart) => $cart->payment_type ?? 'Credit')
-                    ->map(function ($group, $type) {
-                        return [
-                            'type' => $type,
-                            'count' => $group->count(),
-                            'total_amount' => $group->sum(fn($item) => $item->total_price ?? 0),
-                        ];
-                    })
-                    ->values();
-
-                $paymentTypes = [
-                    [
-                        'customer_id' => null,
-                        'customer_name' => 'Walk-In Customer',
-                        'payment_types' => $byPaymentType,
-                    ]
-                ];
+                $paymentTypes = $this->walkInPaymentTypeEntries($carts);
             } else {
                 // Carts for specific customer(s)
                 $paymentTypesQuery = Customer::with(['carts' => function ($query) use ($start, $end) {
                     $query->whereBetween('created_at', [$start, $end])
+                        ->with('credit_payments')
                         ->where(function ($q) {
                             $q->whereNotNull('payment_type')->orWhere('is_credit', 'true');
                         });
@@ -1073,20 +1053,11 @@ class CartController extends Controller
 
                 $paymentTypes = $paymentTypesQuery->get()
                     ->map(function ($customer) {
-                        $byPaymentType = $customer->carts
-                            ->groupBy(fn($cart) => $cart->payment_type ?? 'Credit')
-                            ->map(function ($group, $type) {
-                                return [
-                                    'type' => $type,
-                                    'count' => $group->count(),
-                                    'total_amount' => $group->sum(fn($item) => $item->total_price ?? 0),
-                                ];
-                            })
-                            ->values();
+                        $byPaymentType = $this->summarizePaymentTypes($customer->carts);
 
                         return [
                             'customer_id' => $customer->id,
-                            'customer_name' => $customer->name,
+                            'customer_name' => $customer->name ?: 'Walk-In Customer',
                             'payment_types' => $byPaymentType,
                         ];
                     })
@@ -1100,29 +1071,10 @@ class CartController extends Controller
                             ->orWhereNotIn('customer_id', Customer::select('id'));
                     })
                         ->whereBetween('created_at', [$start, $end])
-                        ->where(function ($q) {
-                            $q->whereNotNull('payment_type')->orWhere('is_credit', 'true');
-                        })
+                        ->with('credit_payments')
                         ->get();
 
-                    if ($walkInCarts->isNotEmpty()) {
-                        $walkInByPaymentType = $walkInCarts
-                            ->groupBy(fn($cart) => $cart->payment_type ?? 'Credit')
-                            ->map(function ($group, $type) {
-                                return [
-                                    'type' => $type,
-                                    'count' => $group->count(),
-                                    'total_amount' => $group->sum(fn($item) => $item->total_price ?? 0),
-                                ];
-                            })
-                            ->values();
-
-                        $paymentTypes->push([
-                            'customer_id' => null,
-                            'customer_name' => 'Walk-In Customer',
-                            'payment_types' => $walkInByPaymentType,
-                        ]);
-                    }
+                    $paymentTypes = $paymentTypes->concat($this->walkInPaymentTypeEntries($walkInCarts));
                 }
             }
 
@@ -1147,6 +1099,60 @@ class CartController extends Controller
             ]);
         }
     }
+    // Credit carts without a payment_type are reported per credit payment, using each payment's own type.
+    private function summarizePaymentTypes($carts)
+    {
+        $rows = collect();
+
+        foreach ($carts as $cart) {
+            if ($cart->payment_type === null && $cart->is_credit == 'true' && $cart->credit_payments->isNotEmpty()) {
+                foreach ($cart->credit_payments as $payment) {
+                    $rows->push(['type' => $payment->payment_type ?? 'Credit', 'amount' => $payment->amount ?? 0]);
+                }
+            } else {
+                $fallback = $cart->shop == 'Shopee'
+                    ? 'Shopee'
+                    : ($cart->is_credit == 'true' ? 'Credit' : 'Unspecified');
+
+                $rows->push([
+                    'type' => $cart->payment_type ?? $fallback,
+                    'amount' => $cart->total_price ?? 0,
+                ]);
+            }
+        }
+
+        return $rows->groupBy('type')
+            ->map(fn($group, $type) => [
+                'type' => $type,
+                'count' => $group->count(),
+                'total_amount' => $group->sum('amount'),
+            ])
+            ->values();
+    }
+
+    // Shopee carts are listed per store; other walk-in carts get one "Walk-In Customer - <type>" entry per payment type.
+    private function walkInPaymentTypeEntries($carts)
+    {
+        [$shopeeCarts, $storeCarts] = $carts->partition(fn($cart) => $cart->shop == 'Shopee');
+
+        $storeEntries = $this->summarizePaymentTypes($storeCarts)
+            ->map(fn($paymentType) => [
+                'customer_id' => null,
+                'customer_name' => 'Walk-In Customer - ' . $paymentType['type'],
+                'payment_types' => collect([$paymentType]),
+            ]);
+
+        $shopeeEntries = $shopeeCarts
+            ->groupBy(fn($cart) => $cart->shopee_store ?: '')
+            ->map(fn($group, $store) => [
+                'customer_id' => null,
+                'customer_name' => 'Shopee' . ($store !== '' ? " ({$store})" : ''),
+                'payment_types' => $this->summarizePaymentTypes($group),
+            ]);
+
+        return $storeEntries->concat($shopeeEntries)->values();
+    }
+
     public function update_all_status(Request $request)
     {
         DB::transaction(function () use ($request) {

@@ -126,7 +126,11 @@ const flattenReportData = (data) => {
             (cart.cart_items ?? []).forEach((cartItem) => {
                 rows.push({
                     type: "item",
-                    customerName: cart?.customer?.name ?? "Walk-in",
+                    customerName:
+                        cart?.customer?.name ??
+                        (cart?.shop === "Shopee"
+                            ? `Shopee${cart?.shopee_store ? ` (${cart.shopee_store})` : ""}`
+                            : "Walk-in"),
                     cartId: cart?.cart_id,
                     productId: cartItem?.product?.id,
                     productName: cartItem?.product?.name,
