@@ -27,7 +27,10 @@ export default function VerifyPinModal({ isOpen, onClose, onVerified, actionLabe
     // When opened, first check if a PIN is actually configured.
     // If not, skip the modal and call onVerified() immediately.
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen) {
+            setShowModal(false);
+            return;
+        }
         setChecking(true);
         setShowModal(false);
         axios
@@ -75,6 +78,7 @@ export default function VerifyPinModal({ isOpen, onClose, onVerified, actionLabe
             const res = await axios.post("/api/security/verify", { pin });
             if (res.data.verified) {
                 reset();
+                setShowModal(false);
                 onVerified();
             } else {
                 setError("Incorrect PIN. Please try again.");

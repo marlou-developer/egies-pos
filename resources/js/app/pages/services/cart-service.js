@@ -8,6 +8,10 @@ export function update_cart_created_at_service(data) {
     } catch (error) {}
 }
 
+export function update_cart_payment_type_service(data) {
+    return axios.post("/api/update_cart_payment_type", data);
+}
+
 export function update_cart_items_created_at_service(data) {
     try {
         const result = axios.post("/api/update_cart_items_created_at", data);

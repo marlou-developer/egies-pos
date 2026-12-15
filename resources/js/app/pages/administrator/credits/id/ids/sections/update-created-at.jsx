@@ -20,7 +20,9 @@ export default function UpdateCreatedAt({ data }) {
         time: "",
     });
 
-    const cart_id = window.location.pathname.split("/")[4];
+    const cart_id = window.location.pathname.includes("/sales/")
+        ? window.location.pathname.split("/")[3]
+        : window.location.pathname.split("/")[4];
 
     useEffect(() => {
         store.dispatch(get_all_customers_thunk());

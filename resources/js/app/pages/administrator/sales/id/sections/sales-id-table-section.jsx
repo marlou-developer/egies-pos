@@ -9,11 +9,13 @@ import RemoveProductSection from "./remove-product-section";
 import EditDiscountSection from "../../../credits/id/ids/sections/edit-discount-section";
 import ReturnItemSection from "./return-item-section";
 import UpdateBillToSection from "./update-bill-to-section";
+import UpdatePaymentTypeSection from "./update-payment-type-section";
 import store from "@/app/store/store";
 import {
     get_all_customers_thunk,
     get_customer_thunk,
 } from "@/app/redux/customer-thunk";
+import UpdateCreatedAt from "../../../credits/id/ids/sections/update-created-at";
 
 const people = [
     {
@@ -104,22 +106,22 @@ export default function SalesIdTableSection() {
                                         </td>
                                         <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500">
                                             {peso_value(
-                                                Number(res?.fixed_price ?? 0)
+                                                Number(res?.fixed_price ?? 0),
                                             )}
                                         </td>
                                         <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500">
                                             {peso_value(
-                                                Number(res?.price ?? 0)
+                                                Number(res?.price ?? 0),
                                             )}
                                         </td>
                                         <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500">
                                             {peso_value(
-                                                Number(res?.discount ?? 0)
+                                                Number(res?.discount ?? 0),
                                             )}
                                         </td>
                                         <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500">
                                             {peso_value(
-                                                Number(res?.total ?? 0)
+                                                Number(res?.total ?? 0),
                                             )}
                                         </td>
                                         <td className="px-3 py-4 gap-2 flex  text-sm whitespace-nowrap text-gray-500">
@@ -142,6 +144,15 @@ export default function SalesIdTableSection() {
                         <div className="flex flex-col items-end justify-end p-4">
                             <div className="w-1/3 lg:w-1/4">
                                 <div className="flex flex-col gap-2 text-sm">
+                                    <div className="flex flex-col sm:flex-row sm:justify-between">
+                                        <span>Invoice Date:</span>
+                                        <div className="flex gap-1 justify-end">
+                                            {moment(cart?.created_at).format(
+                                                "LLL",
+                                            )}
+                                            <UpdateCreatedAt data={cart} />
+                                        </div>
+                                    </div>
                                     <div className="flex flex-col sm:flex-row sm:justify-between">
                                         <span>Bill To:</span>
                                         <div className="flex gap-1 justify-end">
@@ -167,12 +178,20 @@ export default function SalesIdTableSection() {
                                             {cart?.status ?? "Loading..."}
                                         </div>
                                     </div>
-
+                                    <div className="flex flex-col sm:flex-row sm:justify-between">
+                                        <span>Payment Type:</span>
+                                        <div className="flex gap-1 justify-end">
+                                            {cart?.payment_type ?? "Loading..."}
+                                            <UpdatePaymentTypeSection
+                                                data={cart}
+                                            />
+                                        </div>
+                                    </div>
                                     <div className="flex flex-col sm:flex-row sm:justify-between">
                                         <span>Subtotal Price:</span>
                                         <div className="text-right">
                                             {peso_value(
-                                                Number(cart?.sub_total ?? 0)
+                                                Number(cart?.sub_total ?? 0),
                                             )}
                                         </div>
                                     </div>
@@ -183,8 +202,8 @@ export default function SalesIdTableSection() {
                                             {peso_value(
                                                 Number(
                                                     cart?.customer_total_discount ??
-                                                        0
-                                                )
+                                                        0,
+                                                ),
                                             )}
                                         </div>
                                     </div>
@@ -194,8 +213,9 @@ export default function SalesIdTableSection() {
                                         <div className="text-right">
                                             {peso_value(
                                                 Number(
-                                                    cart?.discount_per_item ?? 0
-                                                )
+                                                    cart?.discount_per_item ??
+                                                        0,
+                                                ),
                                             )}
                                         </div>
                                     </div>
@@ -206,8 +226,8 @@ export default function SalesIdTableSection() {
                                             {peso_value(
                                                 Number(
                                                     cart?.discount_per_order ??
-                                                        0
-                                                )
+                                                        0,
+                                                ),
                                             )}
                                         </div>
                                     </div>
@@ -220,16 +240,16 @@ export default function SalesIdTableSection() {
                                             {peso_value(
                                                 Number(
                                                     cart?.customer_total_discount ??
-                                                        0
+                                                        0,
                                                 ) +
                                                     Number(
                                                         cart?.discount_per_item ??
-                                                            0
+                                                            0,
                                                     ) +
                                                     Number(
                                                         cart?.discount_per_order ??
-                                                            0
-                                                    )
+                                                            0,
+                                                    ),
                                             )}
                                         </div>
                                     </div>
@@ -241,7 +261,7 @@ export default function SalesIdTableSection() {
                                             <span>Shipping Fee:</span>
                                             <div className="text-right">
                                                 {peso_value(
-                                                    Number(cart?.shipping_fee)
+                                                    Number(cart?.shipping_fee),
                                                 )}
                                             </div>
                                         </div>
@@ -251,7 +271,7 @@ export default function SalesIdTableSection() {
                                         <span>Total:</span>
                                         <div className="text-right">
                                             {peso_value(
-                                                Number(cart?.total_price ?? 0)
+                                                Number(cart?.total_price ?? 0),
                                             )}
                                         </div>
                                     </div>

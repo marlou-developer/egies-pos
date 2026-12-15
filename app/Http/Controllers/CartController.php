@@ -39,6 +39,20 @@ class CartController extends Controller
         return response()->json(['status' => 'success'], 200);
     }
 
+    public function update_cart_payment_type(Request $request)
+    {
+        $request->validate([
+            'id' => 'required|integer|exists:carts,id',
+            'payment_type' => 'required|in:Cash,E-Wallet,Bank Transfer,Credit/Debit Card',
+        ]);
+
+        Cart::find($request->id)->update([
+            'payment_type' => $request->payment_type,
+        ]);
+
+        return response()->json(['status' => 'success'], 200);
+    }
+
     public function update_cart_items_created_at(Request $request)
     {
         $request->validate([
