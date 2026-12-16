@@ -224,7 +224,7 @@ const InvoicePDF = () => {
                                 {peso_value(
                                     Number(cart?.customer_total_discount ?? 0) +
                                         Number(cart?.discount_per_item ?? 0) +
-                                        Number(cart?.discount_per_order ?? 0)
+                                        Number(cart?.discount_per_order ?? 0),
                                 )}
                             </Text>
                         </View>
@@ -254,6 +254,18 @@ const InvoicePDF = () => {
                             <Text style={styles.bold}>Total: </Text>
                             <Text style={styles.bold}>
                                 {peso_value(Number(cart?.total_price))}
+                            </Text>
+                        </View>
+                        <View style={styles.totalRow}>
+                            <Text style={styles.bold}>Payment Status: </Text>
+                            <Text style={styles.bold}>
+                                {cart?.status ?? "N/A"}
+                            </Text>
+                        </View>
+                        <View style={styles.totalRow}>
+                            <Text style={styles.bold}>Balance: </Text>
+                            <Text style={styles.bold}>
+                                {peso_value(Number(cart?.balance))}
                             </Text>
                         </View>
                         {/* <View style={styles.totalRow}>
@@ -287,9 +299,9 @@ const InvoicePDF = () => {
                         {/* <Text style={styles.notes_text}>Notes:{"\n"}</Text> */}
                         <View style={{ flexDirection: "row" }}>
                             <Text style={[styles.notes, { marginTop: 24 }]}>
-                                Notes: Thanks for your business! We truly appreciate
-                                your support and look forward to serving you
-                                again.
+                                Notes: Thanks for your business! We truly
+                                appreciate your support and look forward to
+                                serving you again.
                             </Text>
                         </View>
                     </View>

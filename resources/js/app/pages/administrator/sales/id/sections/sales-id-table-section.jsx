@@ -147,9 +147,11 @@ export default function SalesIdTableSection() {
                                     <div className="flex flex-col sm:flex-row sm:justify-between">
                                         <span>Invoice Date:</span>
                                         <div className="flex gap-1 justify-end">
-                                            {moment(cart?.created_at).format(
-                                                "LLL",
-                                            )}
+                                            {cart?.created_at
+                                                ? moment(
+                                                      cart.created_at,
+                                                  ).format("LLL")
+                                                : "Loading..."}
                                             <UpdateCreatedAt data={cart} />
                                         </div>
                                     </div>
@@ -157,7 +159,7 @@ export default function SalesIdTableSection() {
                                         <span>Bill To:</span>
                                         <div className="flex gap-1 justify-end">
                                             {cart?.customer?.name ??
-                                                "Walk-In Customer"}
+                                                "Loading..."}
                                             <UpdateBillToSection data={cart} />
                                         </div>
                                     </div>

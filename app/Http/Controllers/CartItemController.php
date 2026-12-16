@@ -26,6 +26,8 @@ class CartItemController extends Controller
                     ]);
                 }
 
+                $removed_total = $cart_item->total;
+
                 // Delete the cart item
                 $cart_item->delete();
 
@@ -42,16 +44,16 @@ class CartItemController extends Controller
                     // Calculate total item discounts
                     $total_item_discount = $remaining_items->sum('discount') + $remaining_items->sum('customer_discount');
 
-                    // Calculate final total price
-                    $total_price = $sub_total - $total_item_discount - $cart->discount_per_order;
+                    // Deduct only the removed item's current total so shipping and customer discounts are preserved
+                    $total_price = $cart->total_price - $removed_total;
 
                     // Update cart with new totals
                     $cart->update([
                         'sub_total' => $sub_total,
                         'discount_per_item' => $total_item_discount,
                         'total_price' => $total_price,
-                        'balance' => $cart->is_credit == 'true' ? $total_price : 0,
                     ]);
+                    $cart->syncBalance();
                 }
             }
         });

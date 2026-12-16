@@ -48,4 +48,20 @@ class Cart extends Model
     {
         return $this->hasMany(CreditPayment::class, 'cart_id', 'cart_id');
     }
+
+    // Balance = current total minus payments already made (credit carts only).
+    public function syncBalance(): void
+    {
+        if ($this->is_credit != 'true') {
+            return;
+        }
+
+        $total_payments = $this->credit_payments()->sum('amount');
+        $balance = max(0, $this->total_price - $total_payments);
+
+        $this->update([
+            'balance' => $balance,
+            'status' => $balance <= 0 ? 'Paid' : ($total_payments > 0 ? 'Partial' : 'Pending'),
+        ]);
+    }   
 }

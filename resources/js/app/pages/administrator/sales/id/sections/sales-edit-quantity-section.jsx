@@ -19,7 +19,7 @@ export default function SalesEditQuantitySection({ data }) {
         if (e.key === "Enter") {
             await edit_quantity_service({
                 ...data,
-                quantity: value,
+                quantity: Number(value) || 0,
             });
             await store.dispatch(get_cart_by_id_thunk(cart_id));
             await Swal.fire({
@@ -52,7 +52,7 @@ export default function SalesEditQuantitySection({ data }) {
                 <input
                     type="number"
                     value={value}
-                    onChange={(e) => setValue(Number(e.target.value))}
+                    onChange={(e) => setValue(e.target.value)}
                     onKeyDown={handleKeyDown}
                     autoFocus
                     className="border px-2 py-1 w-full"

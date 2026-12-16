@@ -177,6 +177,7 @@ class CartController extends Controller
                     'total_price' => $cart->total_price - $kaltas_price,
                     'sub_total' => $cart->sub_total - $kaltas_price,
                 ]);
+                $cart->syncBalance();
             }
 
             $product = Product::where('id', $cart_item->product_id)->lockForUpdate()->first();
