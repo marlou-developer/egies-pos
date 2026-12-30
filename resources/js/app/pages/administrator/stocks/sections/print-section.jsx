@@ -12,7 +12,7 @@ import {
 import Modal from "@/app/_components/modal";
 import moment from "moment";
 import { peso_value } from "@/app/lib/peso";
-import { FaPrint } from "react-icons/fa6";
+import { FaPrint, FaFileExcel } from "react-icons/fa6";
 
 const styles = StyleSheet.create({
     page: {
@@ -70,33 +70,141 @@ const styles = StyleSheet.create({
         fontWeight: "bold",
     },
 });
+const getStatus = (quantity) =>
+    quantity == 0 ? "Out of Stock" : quantity <= 10 ? "Low Stock" : "In Stock";
+
+const getLastStockDate = (stocks) =>
+    stocks?.length > 0
+        ? new Date(
+              [...stocks].sort((a, b) => new Date(b.date) - new Date(a.date))[0]
+                  .date,
+          ).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+          })
+        : "No Stocks Added";
+
 export default function PrintSection() {
     const [isOpen, setIsOpen] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [isExporting, setIsExporting] = useState(false);
     const { products, selectedStocks } = useSelector(
         (state) => state.products,
     ) || {
         products: { data: [], total: 0, last_page: 1 },
     };
 
+    const openPreview = () => {
+        setIsGenerating(true);
+        setIsOpen(true);
+    };
+
+    const exportToExcel = async () => {
+        setIsExporting(true);
+        try {
+            const ExcelJS = (await import("exceljs")).default;
+            const workbook = new ExcelJS.Workbook();
+            const sheet = workbook.addWorksheet("Stocks Report");
+
+            sheet.columns = [
+                { header: "Product", key: "name", width: 35 },
+                { header: "Stocks", key: "quantity", width: 12 },
+                { header: "Cost Price", key: "cost", width: 15 },
+                { header: "Status", key: "status", width: 15 },
+                {
+                    header: "Date last stock(s) added",
+                    key: "lastDate",
+                    width: 25,
+                },
+                {
+                    header: "Total Inventory Retail Price",
+                    key: "retail",
+                    width: 28,
+                },
+                {
+                    header: "Total Inventory Capital",
+                    key: "capital",
+                    width: 25,
+                },
+            ];
+            sheet.getRow(1).font = { bold: true };
+
+            selectedStocks.forEach((item) => {
+                sheet.addRow({
+                    name: item.name,
+                    quantity: Number(item.quantity),
+                    cost: Number(item.cost),
+                    status: getStatus(item.quantity),
+                    lastDate: getLastStockDate(item.stocks),
+                    retail: Number(item.quantity) * Number(item.srp),
+                    capital: Number(item.quantity) * Number(item.cost),
+                });
+            });
+
+            ["cost", "retail", "capital"].forEach((key) => {
+                sheet.getColumn(key).numFmt = '"PHP" #,##0.00';
+            });
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `stocks-report-${moment().format("YYYY-MM-DD")}.xlsx`;
+            link.click();
+            URL.revokeObjectURL(url);
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
     return (
         <>
             {selectedStocks.length != 0 && (
-                <button
-                    onClick={() => setIsOpen(true)}
-                    className="p-2 items-center bg-pink-700 rounded-lg flex hover:bg-pink-600 text-white"
-                >
-                    {selectedStocks.length} &nbsp;
-                    <FaPrint className="mr-1" /> PRINT
-                </button>
+                <>
+                    <button
+                        onClick={openPreview}
+                        disabled={isGenerating}
+                        className="p-2 items-center bg-pink-700 rounded-lg flex hover:bg-pink-600 text-white disabled:opacity-60"
+                    >
+                        {selectedStocks.length} &nbsp;
+                        <FaPrint className="mr-1" /> PRINT
+                    </button>
+                    <button
+                        onClick={exportToExcel}
+                        disabled={isExporting}
+                        className="p-2 items-center bg-green-700 rounded-lg flex hover:bg-green-600 text-white disabled:opacity-60"
+                    >
+                        <FaFileExcel className="mr-1" />
+                        {isExporting ? "EXPORTING..." : "EXCEL"}
+                    </button>
+                </>
             )}
 
             <Modal
                 width="max-w-7xl"
                 isOpen={isOpen}
-                onClose={() => setIsOpen(false)}
+                onClose={() => {
+                    setIsOpen(false);
+                    setIsGenerating(false);
+                }}
             >
-                <div className="p-3">
-                    <PDFViewer style={{ width: "100%", height: "85vh" }}>
+                <div className="p-3 relative">
+                    {isGenerating && (
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/80">
+                            <div className="h-10 w-10 animate-spin rounded-full border-4 border-pink-200 border-t-pink-700" />
+                            <p className="mt-3 text-sm text-gray-600">
+                                Generating document...
+                            </p>
+                        </div>
+                    )}
+                    <PDFViewer
+                        style={{ width: "100%", height: "85vh" }}
+                        onLoad={() => setIsGenerating(false)}
+                    >
                         <Document>
                             <Page size="A4" style={styles.page}>
                                 {/* Header */}

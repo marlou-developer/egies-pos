@@ -36,24 +36,17 @@ class CreditPaymentController extends Controller
         }
 
         $cartId = $creditPayment->cart_id;
-        $paymentAmount = $creditPayment->amount;
 
         $creditPayment->delete();
 
         $cart = Cart::where('cart_id', $cartId)->first();
         if ($cart) {
-            $newBalance = $cart->balance + $paymentAmount;
-            
-            if ($newBalance <= 0) {
-                $newStatus = 'Paid'; 
-            } else if ($newBalance < $cart->total_price) {
-                $newStatus = 'Partial'; 
-            } else {
-                $newStatus = 'Pending'; 
-            }
+            // Derive from current total_price so removed invoice items are respected.
+            $totalPayments = $cart->credit_payments()->sum('amount');
+            $newBalance = max(0, $cart->total_price - $totalPayments);
 
             $cart->update([
-                'status' => $newStatus,
+                'status' => $newBalance <= 0 ? 'Paid' : ($totalPayments > 0 ? 'Partial' : 'Pending'),
                 'balance' => $newBalance,
             ]);
         }
